@@ -2,60 +2,54 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MODE="${1:-preview}"
-PORT="${PORT:-8000}"
+MODE="${1:-start}"
 
-run_smoke_tests() {
-  if command -v node >/dev/null 2>&1; then
-    node -e '
-      const assert = require("assert");
-      const { detectScam, calcAge, isValidEmail, isValidPhone, scorePair, seedState } = require(process.argv[1]);
-      const S = seedState();
-      const meera = S.users.find(u => u.id === "u_meera");
-      const arjun = S.users.find(u => u.id === "u_arjun");
-      const sundaram = S.users.find(u => u.id === "u_sundaram");
-      assert(scorePair(meera, S.prefs.u_meera, arjun, S.prefs.u_arjun).score > scorePair(meera, S.prefs.u_meera, sundaram, S.prefs.u_sundaram).score);
-      assert(calcAge("2000-01-01", new Date("2026-12-27")) >= 18);
-      assert(calcAge("2015-01-01", new Date("2026-12-27")) < 18);
-      assert(isValidEmail("meera@example.com") && !isValidEmail("a@.b"));
-      assert(isValidPhone("+91 98765 43210") && !isValidPhone("abc1234567890"));
-      assert(detectScam("send OTP") !== null);
-      assert(detectScam("Hello friend") === null);
-      console.log("OK: web app smoke tests passed");
-    ' "$ROOT/web-preview/app.js"
-  else
-    echo "WARN: node not found; skipping web smoke tests"
-  fi
+cleanup() {
+  if [[ -n "${PY_PID:-}" ]]; then kill "$PY_PID" 2>/dev/null || true; fi
+  if [[ -n "${BE_PID:-}" ]]; then kill "$BE_PID" 2>/dev/null || true; fi
 }
 
 case "$MODE" in
-  preview)
-    run_smoke_tests
-    echo "Starting CareConnect preview at http://localhost:$PORT (Ctrl+C to stop)"
-    exec python3 -m http.server "$PORT" -d "$ROOT/web-preview"
+  start)
+    trap cleanup EXIT INT TERM
+    echo "1/3 Starting Python FastAPI service on :8001..."
+    python3 -m uvicorn main:app --app-dir "$ROOT/python-service" --host 127.0.0.1 --port 8001 &
+    PY_PID=$!
+
+    echo "2/3 Starting Spring Boot backend on :8080..."
+    (cd "$ROOT/backend" && mvn -q spring-boot:run) &
+    BE_PID=$!
+
+    echo "3/3 Starting React Vite frontend on :5173..."
+    cd "$ROOT/frontend"
+    [[ -d node_modules ]] || npm install
+    npm run dev
     ;;
   test)
-    run_smoke_tests
-    if [[ -x "$ROOT/gradlew" ]]; then
-      (cd "$ROOT" && ./gradlew testDebugUnitTest)
-    elif command -v gradle >/dev/null 2>&1; then
-      (cd "$ROOT" && gradle testDebugUnitTest)
-    else
-      echo "INFO: Gradle/Android SDK not installed locally; run unit tests via GitHub Actions or Android Studio."
-    fi
-    ;;
-  android)
-    if [[ -x "$ROOT/gradlew" ]]; then
-      (cd "$ROOT" && ./gradlew assembleDebug)
-    elif command -v gradle >/dev/null 2>&1; then
-      (cd "$ROOT" && gradle assembleDebug)
-    else
-      echo "ERROR: Gradle/Android SDK not installed. Open $ROOT in Android Studio or push to GitHub to trigger Android CI."
-      exit 1
-    fi
+    echo "Testing Python scoring & scam detection..."
+    python3 -c '
+import sys; sys.path.insert(0, "'"$ROOT"'/python-service")
+from main import compute_score, check_scam, ScoreRequest, ProfileInput
+me = ProfileInput(age=64, interests=["Music", "Gardening"], purposes=["Companionship"], availability=["Evenings"], languages=["English"])
+arjun = ProfileInput(age=21, interests=["Music", "Gardening"], purposes=["Companionship"], availability=["Evenings"], languages=["English"])
+sundaram = ProfileInput(age=71, interests=["Chess"], purposes=["Storytelling"], availability=["Mornings"], languages=["Hindi"])
+assert compute_score(ScoreRequest(me=me, candidate=arjun)).score > compute_score(ScoreRequest(me=me, candidate=sundaram)).score
+assert check_scam("Please share your OTP").flagged
+assert not check_scam("My jasmine bloomed!").flagged
+print("OK: Python service tests passed")
+'
+    echo "Compiling Spring Boot backend..."
+    (cd "$ROOT/backend" && mvn -q -DskipTests compile)
+    echo "OK: Spring Boot backend compiled"
+
+    echo "Building React frontend..."
+    cd "$ROOT/frontend"
+    [[ -d node_modules ]] || npm install
+    npm run build
+    echo "OK: React frontend built"
     ;;
   *)
-    echo "Usage: $0 [preview|test|android]"
+    echo "Usage: $0 [start|test]"
     exit 1
     ;;
 esac

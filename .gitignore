@@ -1,22 +1,17 @@
-# Gradle / Android
-.gradle/
-build/
-app/build/
-local.properties
-*.iml
-.idea/
-captures/
-.externalNativeBuild/
-.cxx/
-*.apk
-*.aab
-*.keystore
-*.jks
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
 
-# Firebase secrets
-google-services.json
+# Maven / Java
+backend/target/
+
+# Python
+python-service/__pycache__/
+*.pyc
+.venv/
 
 # OS / Editor
 .DS_Store
-Thumbs.db
 *.log
+.idea/
+.vscode/

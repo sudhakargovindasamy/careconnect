@@ -3,21 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CareConnect — Interactive Preview</title>
+  <title>CareConnect — Connecting Generations. Creating Belonging.</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="phone-frame" role="application" aria-label="CareConnect mobile app preview">
-    <main id="app" class="app-content"></main>
-    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Primary navigation">
+  <div class="shell" role="application" aria-label="CareConnect web application">
+    <aside id="sidebar" class="sidebar hidden" aria-label="Desktop navigation">
+      <div class="brand">
+        <span class="brand-mark">CC</span>
+        <div>
+          <div class="brand-name">CareConnect</div>
+          <div class="brand-sub">Intergenerational</div>
+        </div>
+      </div>
+      <nav class="side-nav">
+        <button data-tab="home" class="nav-btn">Home</button>
+        <button data-tab="discover" class="nav-btn">Discover</button>
+        <button data-tab="connections" class="nav-btn">Connections</button>
+        <button data-tab="messages" class="nav-btn">Messages</button>
+        <button data-tab="stories" class="nav-btn">Stories</button>
+        <button data-tab="profile" class="nav-btn">Profile &amp; Safety</button>
+        <button data-tab="admin" class="nav-btn admin-only hidden">Admin Console</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="sidebar-user" class="sidebar-user"></div>
+        <button id="sidebar-logout" class="ghost full">Log Out</button>
+      </div>
+    </aside>
+
+    <div class="main-col">
+      <main id="app" class="app-content"></main>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Mobile navigation">
       <button data-tab="home" class="nav-btn">Home</button>
       <button data-tab="discover" class="nav-btn">Discover</button>
-      <button data-tab="connections" class="nav-btn">Connections</button>
-      <button data-tab="messages" class="nav-btn">Messages</button>
+      <button data-tab="connections" class="nav-btn">Connect</button>
+      <button data-tab="messages" class="nav-btn">Chat</button>
       <button data-tab="profile" class="nav-btn">Profile</button>
     </nav>
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </div>
+
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
   <script src="app.js"></script>
 </body>
 </html>

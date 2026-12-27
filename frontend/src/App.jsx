@@ -23,6 +23,16 @@ const avatarClass = (id = "") => {
   return `av-${h}`;
 };
 
+function MobileIcon({ name }) {
+  const props = { width: 23, height: 23, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };
+  if (name === "home") return <svg {...props}><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z" /></svg>;
+  if (name === "discover") return <svg {...props}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.35-4.35" /></svg>;
+  if (name === "stories") return <svg {...props}><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M12 8v8M8 12h8" /></svg>;
+  if (name === "messages") return <svg {...props}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg>;
+  if (name === "bell") return <svg {...props}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>;
+  return null;
+}
+
 function EmblemSvg({ size = 32, style }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" style={style}>
@@ -481,6 +491,33 @@ export default function App() {
 
   return (
     <div className="shell">
+      <header className="mobile-topbar" aria-label="Mobile header">
+        <button type="button" className="mobile-brand" onClick={() => { setTab("home"); setActiveChat(null); }}>
+          <EmblemSvg size={28} />
+          <span>CareConnect</span>
+        </button>
+        <div className="mobile-top-actions">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            aria-label="Connections and requests"
+            onClick={() => { setTab("connections"); setActiveChat(null); }}
+          >
+            <MobileIcon name="bell" />
+            {pendingInbound.length > 0 && <span className="mobile-badge">{pendingInbound.length}</span>}
+          </button>
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            aria-label="Messages"
+            onClick={() => { setTab("messages"); setActiveChat(null); }}
+          >
+            <MobileIcon name="messages" />
+            {activeConns.length > 0 && <span className="mobile-badge sage">{activeConns.length}</span>}
+          </button>
+        </div>
+      </header>
+
       <aside className="sidebar" aria-label="Primary navigation">
         <BrandMark />
         <nav className="side-nav">
@@ -572,6 +609,39 @@ export default function App() {
             </>
           ) : tab === "home" ? (
             <>
+              <div className="story-tray" aria-label="Quick stories and matches">
+                <button type="button" className="story-ring-btn" onClick={() => setTab("stories")}>
+                  <span className={`story-ring-avatar self ${avatarClass(me.id)}`}>{initials(me.name)}</span>
+                  <span className="story-ring-name">Your story</span>
+                </button>
+                {matches.slice(0, 5).map((m) => (
+                  <button
+                    key={m.user.id}
+                    type="button"
+                    className="story-ring-btn"
+                    onClick={() => setTab("discover")}
+                  >
+                    <span className="story-ring-outer">
+                      <span className={`story-ring-avatar ${avatarClass(m.user.id)}`}>{initials(m.user.name)}</span>
+                    </span>
+                    <span className="story-ring-name">{m.user.name.split(" ")[0]}</span>
+                  </button>
+                ))}
+                {stories.slice(0, 2).map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className="story-ring-btn"
+                    onClick={() => setTab("stories")}
+                  >
+                    <span className="story-ring-outer warm">
+                      <span className={`story-ring-avatar ${avatarClass(s.authorId)}`}>{initials(s.authorName)}</span>
+                    </span>
+                    <span className="story-ring-name">{s.theme}</span>
+                  </button>
+                ))}
+              </div>
+
               <div className="home-hero-grid">
                 <div className="hero-panel">
                   <div>
@@ -1235,15 +1305,53 @@ export default function App() {
       </div>
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {navItems.slice(0, 5).map((item) => (
-          <button
-            key={item.id}
-            className={tab === item.id && !activeChat ? "active" : ""}
-            onClick={() => { setTab(item.id); setActiveChat(null); }}
-          >
-            {item.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          className={tab === "home" && !activeChat ? "active" : ""}
+          aria-label="Home"
+          onClick={() => { setTab("home"); setActiveChat(null); }}
+        >
+          <MobileIcon name="home" />
+          <span>Home</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "discover" && !activeChat ? "active" : ""}
+          aria-label="Discover"
+          onClick={() => { setTab("discover"); setActiveChat(null); }}
+        >
+          <MobileIcon name="discover" />
+          <span>Discover</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "stories" && !activeChat ? "active" : ""}
+          aria-label="Stories"
+          onClick={() => { setTab("stories"); setActiveChat(null); }}
+        >
+          <MobileIcon name="stories" />
+          <span>Stories</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "messages" || activeChat ? "active" : ""}
+          aria-label="Messages"
+          onClick={() => { setTab("messages"); setActiveChat(null); }}
+        >
+          <MobileIcon name="messages" />
+          <span>Chat</span>
+        </button>
+        <button
+          type="button"
+          className={tab === "profile" && !activeChat ? "active" : ""}
+          aria-label="Profile"
+          onClick={() => { setTab("profile"); setActiveChat(null); }}
+        >
+          <span className={`mobile-nav-avatar ${avatarClass(me.id)} ${tab === "profile" && !activeChat ? "active" : ""}`}>
+            {initials(me.name)}
+          </span>
+          <span>Profile</span>
+        </button>
       </nav>
 
       {toast && <div className="toast" role="status">{toast}</div>}

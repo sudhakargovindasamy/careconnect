@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 
 const STARTERS = [
@@ -29,10 +29,15 @@ function EmblemSvg({ size = 32 }) {
   );
 }
 
-function BrandMark() {
+function BrandMark({ logoRef, hideEmblem = false }) {
   return (
     <div className="brand-lockup">
-      <EmblemSvg size={32} />
+      <div
+        ref={logoRef}
+        style={{ display: "flex", opacity: hideEmblem ? 0 : 1, transition: "opacity 0.2s ease" }}
+      >
+        <EmblemSvg size={32} />
+      </div>
       <div>
         <div className="brand-word">CareConnect</div>
         <div className="brand-tag">Intergenerational Network</div>
@@ -41,25 +46,60 @@ function BrandMark() {
   );
 }
 
-function IntroSplash({ onDone }) {
+function IntroSplash({ targetRef, onDockStart, onDone }) {
+  const [stage, setStage] = useState("hold"); // hold | dock
+  const [dockStyle, setDockStyle] = useState({});
+  const emblemRef = useRef(null);
+
+  const startDock = () => {
+    if (stage === "dock") return;
+    const src = emblemRef.current?.getBoundingClientRect();
+    const dst = targetRef.current?.getBoundingClientRect();
+    if (src && dst && src.width > 0) {
+      const srcCx = src.left + src.width / 2;
+      const srcCy = src.top + src.height / 2;
+      const dstCx = dst.left + dst.width / 2;
+      const dstCy = dst.top + dst.height / 2;
+      const scale = dst.width / src.width;
+      setDockStyle({
+        transform: `translate(${dstCx - srcCx}px, ${dstCy - srcCy}px) scale(${scale})`,
+        transition: "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)"
+      });
+    }
+    setStage("dock");
+    onDockStart?.();
+    setTimeout(onDone, 900);
+  };
+
   useEffect(() => {
-    const t = setTimeout(onDone, 1900);
+    const t = setTimeout(startDock, 1200);
     return () => clearTimeout(t);
-  }, [onDone]);
+  }, []);
 
   return (
-    <div className="splash-screen" onClick={onDone} role="button" tabIndex={0} onKeyDown={onDone} aria-label="Skip intro">
-      <div className="splash-emblem">
+    <div
+      className={`splash-screen ${stage === "dock" ? "docking" : ""}`}
+      onClick={startDock}
+      role="button"
+      tabIndex={0}
+      onKeyDown={startDock}
+      aria-label="Skip intro"
+    >
+      <div ref={emblemRef} className={`splash-emblem ${stage === "dock" ? "docking" : ""}`} style={dockStyle}>
         <EmblemSvg size={78} />
       </div>
-      <div className="splash-title">CareConnect</div>
-      <div className="splash-sub">Connecting Generations. Creating Belonging.</div>
+      <div className={`splash-copy ${stage === "dock" ? "fade" : ""}`}>
+        <div className="splash-title">CareConnect</div>
+        <div className="splash-sub">Connecting Generations. Creating Belonging.</div>
+      </div>
     </div>
   );
 }
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
+  const [introDocking, setIntroDocking] = useState(false);
+  const headerLogoRef = useRef(null);
   const [authTab, setAuthTab] = useState("signin"); // signin | signup
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -193,10 +233,16 @@ export default function App() {
   if (!me) {
     return (
       <>
-        {showIntro && <IntroSplash onDone={() => setShowIntro(false)} />}
+        {showIntro && (
+          <IntroSplash
+            targetRef={headerLogoRef}
+            onDockStart={() => setIntroDocking(true)}
+            onDone={() => { setShowIntro(false); setIntroDocking(false); }}
+          />
+        )}
         <div className="entry-shell">
           <header className="entry-top">
-            <BrandMark />
+            <BrandMark logoRef={headerLogoRef} hideEmblem={showIntro && !introDocking ? true : showIntro} />
           </header>
 
           <section className="entry-grid">

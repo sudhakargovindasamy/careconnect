@@ -12,6 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class StoreService {
     private final RestClient pythonClient;
     private final List<User> users = new CopyOnWriteArrayList<>();
+    private final Map<String, String> passwordHashes = new HashMap<>(); // userId -> salted SHA-256 (shortcut: swap to BCrypt + JWT with Spring Security in prod)
     private final Map<String, Preferences> prefs = new HashMap<>();
     private final List<Connection> connections = new CopyOnWriteArrayList<>();
     private final List<Message> messages = new CopyOnWriteArrayList<>();
@@ -43,6 +44,9 @@ public class StoreService {
             new User("u_admin", "CareConnect Moderator", "admin@careconnect.org", "ADMIN", 34, "India",
                 "Platform safety and moderation team.", true, "ACTIVE")
         ));
+        for (User u : users) {
+            passwordHashes.put(u.id(), hashPassword(u.id(), "demo123"));
+        }
 
         prefs.put("u_meera", new Preferences("u_meera",
             List.of("Music", "Gardening", "Cooking", "Sharing Experiences"),
@@ -103,6 +107,83 @@ public class StoreService {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private String hashPassword(String salt, String raw) {
+        try {
+            var md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] bytes = md.digest((salt + ":" + raw).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(bytes);
+        } catch (Exception e) {
+            throw new IllegalStateException("Hashing unavailable", e);
+        }
+    }
+
+    public User login(String email, String password) {
+        if (email == null || email.isBlank() || password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Email and password are required");
+        }
+        User u = users.stream()
+            .filter(x -> x.email().equalsIgnoreCase(email.trim()))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+        if ("SUSPENDED".equals(u.status())) {
+            throw new IllegalStateException("This account is suspended. Contact moderation.");
+        }
+        String expected = passwordHashes.get(u.id());
+        if (expected == null || !expected.equals(hashPassword(u.id(), password))) {
+            throw new IllegalArgumentException("Invalid email or password");
+        }
+        return u;
+    }
+
+    public User signup(
+        String name, String email, String password, String isoDob,
+        String category, String area, String bio, List<String> interests
+    ) {
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("Full name is required");
+        String cleanEmail = email == null ? "" : email.trim().toLowerCase();
+        if (!cleanEmail.contains("@") || !cleanEmail.contains(".") || cleanEmail.contains(" ")) {
+            throw new IllegalArgumentException("Enter a valid email address");
+        }
+        if (users.stream().anyMatch(x -> x.email().equalsIgnoreCase(cleanEmail))) {
+            throw new IllegalStateException("An account with this email already exists");
+        }
+        if (password == null || password.length() < 6) {
+            throw new IllegalArgumentException("Password must be at least 6 characters");
+        }
+        int age;
+        try {
+            var dob = java.time.LocalDate.parse(isoDob.trim());
+            age = java.time.Period.between(dob, java.time.LocalDate.now()).getYears();
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Enter a valid date of birth (YYYY-MM-DD)");
+        }
+        if (age < 18) {
+            throw new IllegalArgumentException("CareConnect direct connections require users to be 18+");
+        }
+        String role = Set.of("ELDERLY", "YOUNG", "MENTOR").contains(category) ? category : "YOUNG";
+        String id = "u_" + UUID.randomUUID().toString().substring(0, 8);
+        User created = new User(
+            id, name.trim(), cleanEmail, role, age,
+            (area == null || area.isBlank()) ? "India" : area.trim(),
+            (bio == null || bio.isBlank()) ? "Looking forward to meaningful intergenerational conversations." : bio.trim(),
+            true, "ACTIVE"
+        );
+        users.add(created);
+        passwordHashes.put(id, hashPassword(id, password));
+        List<String> chosenInterests = (interests == null || interests.isEmpty())
+            ? List.of("Music", "Reading") : interests;
+        prefs.put(id, new Preferences(
+            id, chosenInterests, List.of("Companionship", "Conversation"),
+            List.of("Warm", "Calm"), "Text & Voice",
+            List.of("Evenings", "Weekends"), List.of("English")
+        ));
+        if ("MENTOR".equals(role)) {
+            mentors.add(new MentorProfile(id, created.name(), List.of("Life Guidance"),
+                "Pending verification", created.bio(), "PENDING"));
+        }
+        return created;
     }
 
     public List<User> getUsers() { return users; }

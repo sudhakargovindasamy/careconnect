@@ -10,6 +10,8 @@ async function req(url, options = {}) {
 
 export const api = {
   health: () => req("/api/health"),
+  login: (email, password) => req("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  signup: (payload) => req("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
   users: () => req("/api/users"),
   matches: (userId, friendMode = false) => req(`/api/matches?userId=${userId}&friendMode=${friendMode}`),
   mentors: () => req("/api/mentors"),

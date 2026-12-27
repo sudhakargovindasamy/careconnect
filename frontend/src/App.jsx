@@ -8,6 +8,8 @@ const STARTERS = [
   "What is a simple recipe or meal that reminds you of home?"
 ];
 
+const INTEREST_OPTIONS = ["Music", "Gardening", "Cooking", "Reading", "Walking", "History", "Chess", "Technology"];
+
 const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
@@ -17,18 +19,41 @@ const avatarClass = (id = "") => {
   return `av-${h}`;
 };
 
+function EmblemSvg({ size = 32 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#2F5241" />
+      <path d="M9 17.5C9 13.6 11.9 10.5 15.6 10.5C17.4 10.5 19.1 11.2 20.3 12.5" stroke="#F7F4EE" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M23 14.5C23 18.4 20.1 21.5 16.4 21.5C14.6 21.5 12.9 20.8 11.7 19.5" stroke="#E5B69C" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function BrandMark() {
   return (
     <div className="brand-lockup">
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#2F5241" />
-        <path d="M9 17.5C9 13.6 11.9 10.5 15.6 10.5C17.4 10.5 19.1 11.2 20.3 12.5" stroke="#F7F4EE" strokeWidth="2.2" strokeLinecap="round" />
-        <path d="M23 14.5C23 18.4 20.1 21.5 16.4 21.5C14.6 21.5 12.9 20.8 11.7 19.5" stroke="#E5B69C" strokeWidth="2.2" strokeLinecap="round" />
-      </svg>
+      <EmblemSvg size={32} />
       <div>
         <div className="brand-word">CareConnect</div>
         <div className="brand-tag">Intergenerational Network</div>
       </div>
+    </div>
+  );
+}
+
+function IntroSplash({ onDone }) {
+  useEffect(() => {
+    const t = setTimeout(onDone, 1900);
+    return () => clearTimeout(t);
+  }, [onDone]);
+
+  return (
+    <div className="splash-screen" onClick={onDone} role="button" tabIndex={0} onKeyDown={onDone} aria-label="Skip intro">
+      <div className="splash-emblem">
+        <EmblemSvg size={78} />
+      </div>
+      <div className="splash-title">CareConnect</div>
+      <div className="splash-sub">Connecting Generations. Creating Belonging.</div>
     </div>
   );
 }
@@ -51,6 +76,18 @@ function StatusPill({ health }) {
 }
 
 export default function App() {
+  const [showIntro, setShowIntro] = useState(true);
+  const [authTab, setAuthTab] = useState("signin"); // signin | signup
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [signupForm, setSignupForm] = useState({
+    name: "", email: "", password: "", dob: "1998-05-15",
+    category: "YOUNG", area: "", bio: "", interests: ["Music", "Gardening"]
+  });
+
   const [health, setHealth] = useState(null);
   const [users, setUsers] = useState([]);
   const [me, setMe] = useState(null);
@@ -126,70 +163,223 @@ export default function App() {
     }
   };
 
-  // ---------------- Entry / Sign-in Screen ----------------
+  const handleSignIn = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthBusy(true);
+    try {
+      const user = await api.login(loginEmail, loginPassword);
+      await login(user);
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignUp = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthBusy(true);
+    try {
+      const user = await api.signup(signupForm);
+      await login(user);
+      notify("Welcome to CareConnect! Your account is ready.");
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const quickDemoLogin = async (email) => {
+    setAuthError("");
+    setLoginEmail(email);
+    setLoginPassword("demo123");
+    setAuthTab("signin");
+    setAuthBusy(true);
+    try {
+      const user = await api.login(email, "demo123");
+      await login(user);
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  // ---------------- Intro Splash + Entry / Auth Screen ----------------
   if (!me) {
-    const demoUsers = users.filter((u) => ["u_meera", "u_arjun", "u_mentor_rao", "u_admin"].includes(u.id));
     return (
-      <div className="entry-shell">
-        <header className="entry-top">
-          <BrandMark />
-          <StatusPill health={health} />
-        </header>
+      <>
+        {showIntro && <IntroSplash onDone={() => setShowIntro(false)} />}
+        <div className="entry-shell">
+          <header className="entry-top">
+            <BrandMark />
+            <StatusPill health={health} />
+          </header>
 
-        <section className="entry-grid">
-          <div>
-            <h1 className="entry-headline">Two generations. One meaningful connection.</h1>
-            <p className="entry-copy">
-              A safety-first platform connecting older adults, young people, and verified mentors
-              through shared interests, lived wisdom, and mutual consent.
-            </p>
-            <div className="entry-pillars">
-              <div>
-                <strong>Compatibility First</strong>
-                <span>Matched on shared interests, purpose, language, and availability.</span>
-              </div>
-              <div>
-                <strong>Mutual Consent</strong>
-                <span>Private messaging unlocks only after both people accept.</span>
-              </div>
-              <div>
-                <strong>Active Safety</strong>
-                <span>Real-time anti-scam screening, one-tap block, and moderation.</span>
+          <section className="entry-grid">
+            <div>
+              <h1 className="entry-headline">Two generations. One meaningful connection.</h1>
+              <p className="entry-copy">
+                A safety-first platform connecting older adults, young people, and verified mentors
+                through shared interests, lived wisdom, and mutual consent.
+              </p>
+              <div className="entry-pillars">
+                <div>
+                  <strong>Compatibility First</strong>
+                  <span>Matched on shared interests, purpose, language, and availability.</span>
+                </div>
+                <div>
+                  <strong>Mutual Consent</strong>
+                  <span>Private messaging unlocks only after both people accept.</span>
+                </div>
+                <div>
+                  <strong>Active Safety</strong>
+                  <span>Real-time anti-scam screening, one-tap block, and moderation.</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="entry-panel">
-            <div className="entry-panel-head">
-              <h2>Sign in to preview</h2>
-              <p>Select a verified workspace role to explore the live platform.</p>
-            </div>
-            <div className="account-list">
-              {demoUsers.length === 0 ? (
-                <p className="muted" style={{ padding: "12px 0" }}>Connecting to Spring Boot API on port 8080…</p>
-              ) : (
-                demoUsers.map((u) => (
-                  <button key={u.id} className="account-row" onClick={() => login(u)}>
-                    <div className={`avatar ${avatarClass(u.id)}`}>{initials(u.name)}</div>
-                    <div className="account-meta">
-                      <div className="account-name">{u.name}</div>
-                      <div className="account-sub">{u.category} · Age {u.age} · {u.area}</div>
+            <div className="entry-panel">
+              <div className="auth-tabs" role="tablist" aria-label="Authentication">
+                <button
+                  type="button" role="tab" aria-selected={authTab === "signin"}
+                  className={`auth-tab ${authTab === "signin" ? "active" : ""}`}
+                  onClick={() => { setAuthTab("signin"); setAuthError(""); }}
+                >Sign In</button>
+                <button
+                  type="button" role="tab" aria-selected={authTab === "signup"}
+                  className={`auth-tab ${authTab === "signup" ? "active" : ""}`}
+                  onClick={() => { setAuthTab("signup"); setAuthError(""); }}
+                >Create Account</button>
+              </div>
+
+              {authError && <div className="form-error" style={{ marginBottom: 14 }}>{authError}</div>}
+
+              {authTab === "signin" ? (
+                <form className="form-stack" onSubmit={handleSignIn}>
+                  <label className="field">
+                    Email address
+                    <input
+                      type="email" required placeholder="you@example.com"
+                      value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Password
+                    <div className="pw-wrap">
+                      <input
+                        type={showPw ? "text" : "password"} required placeholder="Enter password"
+                        value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)}
+                      />
+                      <button type="button" className="pw-toggle" onClick={() => setShowPw(!showPw)}>
+                        {showPw ? "Hide" : "Show"}
+                      </button>
                     </div>
-                    <span className="account-arrow" aria-hidden="true">→</span>
+                  </label>
+                  <button type="submit" className="primary" disabled={authBusy}>
+                    {authBusy ? "Signing in…" : "Sign In"}
                   </button>
-                ))
+
+                  <div className="demo-divider">Quick demo sign-in (password: demo123)</div>
+                  <div className="demo-pills">
+                    <button type="button" className="demo-pill" onClick={() => quickDemoLogin("meera@example.com")}>Meera (Elderly)</button>
+                    <button type="button" className="demo-pill" onClick={() => quickDemoLogin("arjun@example.com")}>Arjun (Young)</button>
+                    <button type="button" className="demo-pill" onClick={() => quickDemoLogin("ananya.rao@example.com")}>Dr. Rao (Mentor)</button>
+                    <button type="button" className="demo-pill" onClick={() => quickDemoLogin("admin@careconnect.org")}>Admin</button>
+                  </div>
+                </form>
+              ) : (
+                <form className="form-stack" onSubmit={handleSignUp}>
+                  <div className="field">
+                    I am joining as
+                    <div className="role-grid">
+                      {[["ELDERLY", "Elderly"], ["YOUNG", "Young Adult"], ["MENTOR", "Mentor"]].map(([val, lbl]) => (
+                        <button
+                          key={val} type="button"
+                          className={`role-btn ${signupForm.category === val ? "active" : ""}`}
+                          onClick={() => setSignupForm({ ...signupForm, category: val })}
+                        >{lbl}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid-2">
+                    <label className="field">
+                      Full name
+                      <input
+                        required placeholder="Your name"
+                        value={signupForm.name} onChange={(e) => setSignupForm({ ...signupForm, name: e.target.value })}
+                      />
+                    </label>
+                    <label className="field">
+                      Date of birth (18+)
+                      <input
+                        type="date" required
+                        value={signupForm.dob} onChange={(e) => setSignupForm({ ...signupForm, dob: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <label className="field">
+                    Email address
+                    <input
+                      type="email" required placeholder="you@example.com"
+                      value={signupForm.email} onChange={(e) => setSignupForm({ ...signupForm, email: e.target.value })}
+                    />
+                  </label>
+                  <div className="grid-2">
+                    <label className="field">
+                      Password (6+ chars)
+                      <input
+                        type="password" required minLength={6} placeholder="Create password"
+                        value={signupForm.password} onChange={(e) => setSignupForm({ ...signupForm, password: e.target.value })}
+                      />
+                    </label>
+                    <label className="field">
+                      City / general area
+                      <input
+                        placeholder="e.g. Chennai, Adyar"
+                        value={signupForm.area} onChange={(e) => setSignupForm({ ...signupForm, area: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <div className="field">
+                    Shared interests
+                    <div className="chip-row">
+                      {INTEREST_OPTIONS.map((tag) => {
+                        const active = signupForm.interests.includes(tag);
+                        return (
+                          <button
+                            key={tag} type="button"
+                            className={`interest-chip ${active ? "active" : ""}`}
+                            onClick={() => setSignupForm({
+                              ...signupForm,
+                              interests: active
+                                ? signupForm.interests.filter((x) => x !== tag)
+                                : [...signupForm.interests, tag]
+                            })}
+                          >{tag}</button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <button type="submit" className="primary" disabled={authBusy}>
+                    {authBusy ? "Creating account…" : "Create Account"}
+                  </button>
+                </form>
               )}
             </div>
-          </div>
-        </section>
+          </section>
 
-        <footer className="entry-foot">
-          <span>CareConnect · Connecting Generations. Creating Belonging.</span>
-          <span>React · Spring Boot · Python FastAPI</span>
-        </footer>
+          <footer className="entry-foot">
+            <span>CareConnect · Connecting Generations. Creating Belonging.</span>
+            <span>React · Spring Boot · Python FastAPI</span>
+          </footer>
 
-        {toast && <div className="toast" role="status">{toast}</div>}
-      </div>
+          {toast && <div className="toast" role="status">{toast}</div>}
+        </div>
+      </>
     );
   }
 

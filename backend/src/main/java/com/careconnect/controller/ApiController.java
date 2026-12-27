@@ -23,6 +23,37 @@ public class ApiController {
         return Map.of("status", "ok", "backend", "spring-boot", "pythonConnected", store.pythonHealthy());
     }
 
+    @PostMapping("/auth/login")
+    public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
+        try {
+            return ResponseEntity.ok(store.login(body.get("email"), body.get("password")));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    @PostMapping("/auth/signup")
+    public ResponseEntity<?> signup(@RequestBody Map<String, Object> body) {
+        try {
+            List<String> interests = body.get("interests") instanceof List<?> list
+                ? list.stream().map(String::valueOf).toList()
+                : List.of();
+            return ResponseEntity.ok(store.signup(
+                (String) body.get("name"),
+                (String) body.get("email"),
+                (String) body.get("password"),
+                (String) body.get("dob"),
+                String.valueOf(body.getOrDefault("category", "YOUNG")),
+                (String) body.get("area"),
+                (String) body.get("bio"),
+                interests
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
     @GetMapping("/users")
     public List<User> users() {
         return store.getUsers();

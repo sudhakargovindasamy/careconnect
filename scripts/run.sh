@@ -5,8 +5,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="${1:-start}"
 
 cleanup() {
-  if [[ -n "${PY_PID:-}" ]]; then kill "$PY_PID" 2>/dev/null || true; fi
-  if [[ -n "${BE_PID:-}" ]]; then kill "$BE_PID" 2>/dev/null || true; fi
+  # Kill entire process group so Spring Boot's child java process never stays orphaned on :8080
+  kill -- -$$ 2>/dev/null || true
 }
 
 case "$MODE" in

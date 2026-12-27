@@ -59,8 +59,7 @@ p { margin: 0; }
 }
 .splash-emblem {
   width: 78px; height: 78px;
-  transform-origin: center center;
-  will-change: transform;
+  will-change: left, top, width, height;
   animation: emblemReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .splash-emblem.docking {

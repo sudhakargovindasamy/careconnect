@@ -19,9 +19,9 @@ const avatarClass = (id = "") => {
   return `av-${h}`;
 };
 
-function EmblemSvg({ size = 32 }) {
+function EmblemSvg({ size = 32, style }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" style={style}>
       <rect width="32" height="32" rx="8" fill="#2F5241" />
       <path d="M9 17.5C9 13.6 11.9 10.5 15.6 10.5C17.4 10.5 19.1 11.2 20.3 12.5" stroke="#F7F4EE" strokeWidth="2.2" strokeLinecap="round" />
       <path d="M23 14.5C23 18.4 20.1 21.5 16.4 21.5C14.6 21.5 12.9 20.8 11.7 19.5" stroke="#E5B69C" strokeWidth="2.2" strokeLinecap="round" />
@@ -48,31 +48,56 @@ function BrandMark({ logoRef, hideEmblem = false }) {
 
 function IntroSplash({ targetRef, onDockStart, onDone }) {
   const [stage, setStage] = useState("hold"); // hold | dock
-  const [dockStyle, setDockStyle] = useState({});
+  const [flyRect, setFlyRect] = useState(null);
   const emblemRef = useRef(null);
+  const dockingRef = useRef(false);
 
   const startDock = () => {
-    if (stage === "dock") return;
+    if (dockingRef.current) return;
+    dockingRef.current = true;
     const src = emblemRef.current?.getBoundingClientRect();
     const dst = targetRef.current?.getBoundingClientRect();
-    if (src && dst && src.width > 0) {
-      const srcCx = src.left + src.width / 2;
-      const srcCy = src.top + src.height / 2;
-      const dstCx = dst.left + dst.width / 2;
-      const dstCy = dst.top + dst.height / 2;
-      const scale = dst.width / src.width;
-      setDockStyle({
-        transform: `translate(${dstCx - srcCx}px, ${dstCy - srcCy}px) scale(${scale})`,
-        transition: "transform 0.85s cubic-bezier(0.22, 1, 0.36, 1)"
-      });
+    if (!src || !dst || src.width === 0) {
+      setStage("dock");
+      onDockStart?.();
+      setTimeout(onDone, 500);
+      return;
     }
+
+    // Pin flying emblem at exact starting pixel before transitioning to header slot
+    setFlyRect({
+      position: "fixed",
+      left: src.left,
+      top: src.top,
+      width: src.width,
+      height: src.height,
+      margin: 0,
+      zIndex: 110,
+      transition: "none"
+    });
     setStage("dock");
     onDockStart?.();
-    setTimeout(onDone, 900);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        setFlyRect({
+          position: "fixed",
+          left: dst.left,
+          top: dst.top,
+          width: dst.width,
+          height: dst.height,
+          margin: 0,
+          zIndex: 110,
+          transition: "left 0.8s cubic-bezier(0.22, 1, 0.36, 1), top 0.8s cubic-bezier(0.22, 1, 0.36, 1), width 0.8s cubic-bezier(0.22, 1, 0.36, 1), height 0.8s cubic-bezier(0.22, 1, 0.36, 1)"
+        });
+      });
+    });
+
+    setTimeout(onDone, 860);
   };
 
   useEffect(() => {
-    const t = setTimeout(startDock, 1200);
+    const t = setTimeout(startDock, 1150);
     return () => clearTimeout(t);
   }, []);
 
@@ -85,8 +110,12 @@ function IntroSplash({ targetRef, onDockStart, onDone }) {
       onKeyDown={startDock}
       aria-label="Skip intro"
     >
-      <div ref={emblemRef} className={`splash-emblem ${stage === "dock" ? "docking" : ""}`} style={dockStyle}>
-        <EmblemSvg size={78} />
+      <div
+        ref={emblemRef}
+        className={`splash-emblem ${stage === "dock" ? "docking" : ""}`}
+        style={flyRect || undefined}
+      >
+        <EmblemSvg size="100%" style={{ display: "block", width: "100%", height: "100%" }} />
       </div>
       <div className={`splash-copy ${stage === "dock" ? "fade" : ""}`}>
         <div className="splash-title">CareConnect</div>

@@ -1,6 +1,55 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
 
+const STARTERS = [
+  "What song instantly takes you back to your happiest memory?",
+  "What small habit has made your mornings better lately?",
+  "If you could teach one skill in 10 minutes, what would it be?",
+  "What is a simple recipe or meal that reminds you of home?"
+];
+
+const initials = (name = "") =>
+  name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+
+const avatarClass = (id = "") => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 6;
+  return `av-${h}`;
+};
+
+function BrandMark() {
+  return (
+    <div className="brand-lockup">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#2F5241" />
+        <path d="M9 17.5C9 13.6 11.9 10.5 15.6 10.5C17.4 10.5 19.1 11.2 20.3 12.5" stroke="#F7F4EE" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M23 14.5C23 18.4 20.1 21.5 16.4 21.5C14.6 21.5 12.9 20.8 11.7 19.5" stroke="#E5B69C" strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+      <div>
+        <div className="brand-word">CareConnect</div>
+        <div className="brand-tag">Intergenerational Network</div>
+      </div>
+    </div>
+  );
+}
+
+function StatusPill({ health }) {
+  const ok = health?.status === "ok" && health?.pythonConnected;
+  const label = !health
+    ? "Checking services"
+    : health.status !== "ok"
+      ? "Backend offline"
+      : health.pythonConnected
+        ? "API & Matching Online"
+        : "API Online · Python Offline";
+  return (
+    <span className="status-dot-pill">
+      <span className={`dot ${ok ? "ok" : "warn"}`} />
+      {label}
+    </span>
+  );
+}
+
 export default function App() {
   const [health, setHealth] = useState(null);
   const [users, setUsers] = useState([]);
@@ -16,14 +65,16 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [storyTitle, setStoryTitle] = useState("");
   const [storyBody, setStoryBody] = useState("");
+  const [storyTheme, setStoryTheme] = useState("Life Lesson");
   const [toast, setToast] = useState("");
 
   const notify = (msg) => {
     setToast(msg);
-    setTimeout(() => setToast(""), 3000);
+    setTimeout(() => setToast(""), 3200);
   };
 
   const userById = (id) => users.find((u) => u.id === id);
+  const starter = STARTERS[Math.floor(Date.now() / 86400000) % STARTERS.length];
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setHealth({ status: "down" }));
@@ -49,7 +100,7 @@ export default function App() {
   };
 
   const login = async (u) => {
-    if (u.status === "SUSPENDED") return notify("Account is suspended.");
+    if (u.status === "SUSPENDED") return notify("This account is suspended.");
     setMe(u);
     setActiveChat(null);
     setTab(u.category === "ADMIN" ? "admin" : "home");
@@ -75,235 +126,535 @@ export default function App() {
     }
   };
 
+  // ---------------- Entry / Sign-in Screen ----------------
   if (!me) {
+    const demoUsers = users.filter((u) => ["u_meera", "u_arjun", "u_mentor_rao", "u_admin"].includes(u.id));
     return (
-      <div className="auth">
-        <div className="row between">
+      <div className="entry-shell">
+        <header className="entry-top">
+          <BrandMark />
+          <StatusPill health={health} />
+        </header>
+
+        <section className="entry-grid">
           <div>
-            <div className="brand" style={{ fontSize: 32 }}>CareConnect</div>
-            <div className="muted">Connecting Generations. Creating Belonging.</div>
+            <h1 className="entry-headline">Two generations. One meaningful connection.</h1>
+            <p className="entry-copy">
+              A safety-first platform connecting older adults, young people, and verified mentors
+              through shared interests, lived wisdom, and mutual consent.
+            </p>
+            <div className="entry-pillars">
+              <div>
+                <strong>Compatibility First</strong>
+                <span>Matched on shared interests, purpose, language, and availability.</span>
+              </div>
+              <div>
+                <strong>Mutual Consent</strong>
+                <span>Private messaging unlocks only after both people accept.</span>
+              </div>
+              <div>
+                <strong>Active Safety</strong>
+                <span>Real-time anti-scam screening, one-tap block, and moderation.</span>
+              </div>
+            </div>
           </div>
-          <span className={`pill ${health?.pythonConnected ? "ok" : "warn"}`}>
-            {health?.status === "ok"
-              ? `API OK • Python ${health.pythonConnected ? "ON" : "OFF"}`
-              : "Backend offline"}
-          </span>
-        </div>
-        <div className="card sage">
-          <h2>React + Spring Boot + Python Sample</h2>
-          <p className="muted">Frontend calls Spring Boot (:8080), which calls Python FastAPI (:8001) for compatibility scoring and scam detection.</p>
-        </div>
-        <div className="card">
-          <h3>Choose a Demo Account</h3>
-          <div className="grid-2">
-            {users.filter((u) => ["u_meera", "u_arjun", "u_mentor_rao", "u_admin"].includes(u.id)).map((u) => (
-              <button key={u.id} onClick={() => login(u)} style={{ textAlign: "left" }}>
-                <div>{u.name}</div>
-                <div className="muted" style={{ fontWeight: 400 }}>{u.category} • Age {u.age}</div>
-              </button>
-            ))}
+
+          <div className="entry-panel">
+            <div className="entry-panel-head">
+              <h2>Sign in to preview</h2>
+              <p>Select a verified workspace role to explore the live platform.</p>
+            </div>
+            <div className="account-list">
+              {demoUsers.length === 0 ? (
+                <p className="muted" style={{ padding: "12px 0" }}>Connecting to Spring Boot API on port 8080…</p>
+              ) : (
+                demoUsers.map((u) => (
+                  <button key={u.id} className="account-row" onClick={() => login(u)}>
+                    <div className={`avatar ${avatarClass(u.id)}`}>{initials(u.name)}</div>
+                    <div className="account-meta">
+                      <div className="account-name">{u.name}</div>
+                      <div className="account-sub">{u.category} · Age {u.age} · {u.area}</div>
+                    </div>
+                    <span className="account-arrow" aria-hidden="true">→</span>
+                  </button>
+                ))
+              )}
+            </div>
           </div>
-        </div>
-        {toast && <div className="toast">{toast}</div>}
+        </section>
+
+        <footer className="entry-foot">
+          <span>CareConnect · Connecting Generations. Creating Belonging.</span>
+          <span>React · Spring Boot · Python FastAPI</span>
+        </footer>
+
+        {toast && <div className="toast" role="status">{toast}</div>}
       </div>
     );
   }
 
+  const activeConns = connections.filter((c) => c.status === "ACCEPTED");
+  const pendingInbound = connections.filter((c) => c.status === "PENDING" && c.requestedBy !== me.id);
+  const chatConn = connections.find((c) => c.id === activeChat);
+  const chatOther = chatConn ? userById(chatConn.userA === me.id ? chatConn.userB : chatConn.userA) : null;
+
+  const navItems = [
+    { id: "home", label: "Overview" },
+    { id: "discover", label: "Discover" },
+    { id: "connections", label: "Connections", count: pendingInbound.length },
+    { id: "messages", label: "Messages", count: activeConns.length },
+    { id: "stories", label: "Stories" },
+    ...(me.category === "ADMIN" ? [{ id: "admin", label: "Moderation", count: reports.length }] : [])
+  ];
+
   return (
-    <div className="layout">
-      <aside className="sidebar">
-        <div className="brand">CareConnect</div>
-        <span className={`pill ${health?.pythonConnected ? "ok" : "warn"}`}>
-          Python {health?.pythonConnected ? "Connected" : "Offline"}
-        </span>
-        {["home", "discover", "connections", "messages", "stories", ...(me.category === "ADMIN" ? ["admin"] : [])].map((t) => (
-          <button key={t} className={`nav-btn ${tab === t && !activeChat ? "active" : ""}`} onClick={() => { setTab(t); setActiveChat(null); }}>
-            {t[0].toUpperCase() + t.slice(1)}
+    <div className="shell">
+      <aside className="sidebar" aria-label="Primary navigation">
+        <BrandMark />
+        <nav className="side-nav">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              className={`nav-item ${tab === item.id && !activeChat ? "active" : ""}`}
+              onClick={() => { setTab(item.id); setActiveChat(null); }}
+            >
+              <span>{item.label}</span>
+              {item.count > 0 && <span className="nav-count">{item.count}</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-foot">
+          <StatusPill health={health} />
+          <div className="user-chip">
+            <div className={`avatar sm ${avatarClass(me.id)}`}>{initials(me.name)}</div>
+            <div>
+              <strong>{me.name}</strong>
+              <span>{me.category} · {me.area}</span>
+            </div>
+          </div>
+          <button className="ghost sm" style={{ textAlign: "left" }} onClick={() => { setMe(null); setActiveChat(null); }}>
+            Switch account
           </button>
-        ))}
-        <div className="grow" />
-        <div className="muted"><strong>{me.name}</strong><br />{me.category}</div>
-        <button onClick={() => { setMe(null); setActiveChat(null); }}>Switch User</button>
+        </div>
       </aside>
 
-      <main className="main">
-        {activeChat ? (
-          <>
-            <div className="row between">
-              <button onClick={() => setActiveChat(null)}>← Back</button>
-              <h2>Chat</h2>
-              <span />
-            </div>
-            <div className="chat-box">
-              {messages.map((m) => (
-                <div key={m.id} className={`bubble ${m.senderId === me.id ? "mine" : ""}`}>
-                  <div>{m.content}</div>
-                  {m.scamWarning && <div className="warn-box">Warning: {m.scamWarning}</div>}
+      <div className="main-wrap">
+        <main className="main">
+          {activeChat && chatOther ? (
+            <>
+              <div className="page-head">
+                <div>
+                  <button className="ghost sm" style={{ paddingLeft: 0, marginBottom: 4 }} onClick={() => setActiveChat(null)}>
+                    ← Back to conversations
+                  </button>
+                  <h1>{chatOther.name}</h1>
+                  <p>{chatOther.category} · {chatOther.area} · Mutual connection active</p>
                 </div>
-              ))}
-            </div>
-            <form className="row" onSubmit={sendMsg}>
-              <input className="grow" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write a message... (try 'send OTP' to test Python scam check)" />
-              <button type="submit" className="primary">Send</button>
-            </form>
-          </>
-        ) : tab === "home" ? (
-          <>
-            <h1>Hello, {me.name.split(" ")[0]}</h1>
-            <div className="card sage">
-              <h2>Find My Connection</h2>
-              <p className="muted">Weighted compatibility scoring powered by the Python FastAPI service.</p>
-              <div><button className="primary" onClick={() => setTab("discover")}>FIND MY CONNECTION</button></div>
-            </div>
-            <div className="grid-2">
-              <div className="card"><h3>{connections.filter((c) => c.status === "ACCEPTED").length}</h3><span className="muted">Active connections</span></div>
-              <div className="card"><h3>{connections.filter((c) => c.status === "PENDING" && c.requestedBy !== me.id).length}</h3><span className="muted">Pending requests</span></div>
-            </div>
-          </>
-        ) : tab === "discover" ? (
-          <>
-            <h1>Discover Matches</h1>
-            <div className="grid-2">
-              {matches.map((m) => {
-                const existing = connections.find((c) => (c.userA === m.user.id || c.userB === m.user.id) && ["PENDING", "ACCEPTED"].includes(c.status));
-                return (
-                  <div className="card" key={m.user.id}>
-                    <div className="row between">
-                      <h3>{m.user.name}</h3>
-                      <span className="pill ok">{m.percent}% • {m.scoredBy}</span>
-                    </div>
-                    <div className="muted">{m.user.category} • {m.user.age} • {m.user.area}</div>
-                    <p>{m.user.bio}</p>
-                    {m.reasons.slice(0, 2).map((r) => <div key={r} className="sage-text">• {r}</div>)}
-                    {existing?.status === "ACCEPTED" ? (
-                      <button className="primary" onClick={() => openChat(existing.id)}>Open Chat</button>
-                    ) : existing?.status === "PENDING" ? (
-                      <button disabled>Request Pending</button>
-                    ) : (
-                      <button className="primary" onClick={async () => {
-                        await api.sendConnection(me.id, m.user.id);
-                        await refreshUserData(me);
-                        notify("Connection request sent.");
-                      }}>Send Connection Request</button>
-                    )}
-                    <div className="row">
-                      <button onClick={async () => {
-                        await api.createReport(me.id, "USER", m.user.id, "Reported from Discover");
-                        await refreshUserData(me);
-                        notify("Report submitted.");
-                      }}>Report</button>
-                      <button className="danger" onClick={async () => {
-                        await api.block(me.id, m.user.id);
-                        await refreshUserData(me);
-                        notify("User blocked.");
-                      }}>Block</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <h2>Verified Mentors</h2>
-            {mentors.map((mp) => (
-              <div className="card" key={mp.userId}>
-                <h3>{mp.name}</h3>
-                <div className="muted">{mp.education} • {mp.expertise.join(", ")}</div>
-                <p>{mp.experience}</p>
-              </div>
-            ))}
-          </>
-        ) : tab === "connections" ? (
-          <>
-            <h1>Connections</h1>
-            {connections.map((c) => {
-              const other = userById(c.userA === me.id ? c.userB : c.userA);
-              return (
-                <div className="card" key={c.id}>
-                  <div className="row between">
-                    <h3>{other?.name} • {c.status}</h3>
-                    {c.status === "ACCEPTED" && <button className="primary" onClick={() => openChat(c.id)}>Message</button>}
-                    {c.status === "PENDING" && c.requestedBy !== me.id && (
-                      <div className="row">
-                        <button className="primary" onClick={async () => {
-                          await api.respondConnection(c.id, me.id, true);
-                          await refreshUserData(me);
-                          notify("Accepted! Chat unlocked.");
-                        }}>Accept</button>
-                        <button onClick={async () => {
-                          await api.respondConnection(c.id, me.id, false);
-                          await refreshUserData(me);
-                        }}>Decline</button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </>
-        ) : tab === "messages" ? (
-          <>
-            <h1>Messages</h1>
-            {connections.filter((c) => c.status === "ACCEPTED").map((c) => {
-              const other = userById(c.userA === me.id ? c.userB : c.userA);
-              return (
-                <div className="card" key={c.id}>
-                  <div className="row between">
-                    <h3>{other?.name}</h3>
-                    <button className="primary" onClick={() => openChat(c.id)}>Open Chat</button>
-                  </div>
-                </div>
-              );
-            })}
-          </>
-        ) : tab === "stories" ? (
-          <>
-            <h1>Stories Across Generations</h1>
-            <form className="card" onSubmit={async (e) => {
-              e.preventDefault();
-              if (!storyTitle.trim() || !storyBody.trim()) return;
-              await api.createStory(me.id, "Life Lesson", storyTitle, storyBody);
-              setStoryTitle(""); setStoryBody("");
-              await refreshUserData(me);
-              notify("Story published.");
-            }}>
-              <input value={storyTitle} onChange={(e) => setStoryTitle(e.target.value)} placeholder="Story title" />
-              <textarea value={storyBody} onChange={(e) => setStoryBody(e.target.value)} placeholder="Share a memory or life lesson..." />
-              <button type="submit" className="primary">Publish Story</button>
-            </form>
-            {stories.map((s) => (
-              <div className="card" key={s.id}>
-                <span className="pill">{s.theme}</span>
-                <h3>{s.title}</h3>
-                <p>{s.body}</p>
-                <div className="muted">By {s.authorName}</div>
-              </div>
-            ))}
-          </>
-        ) : (
-          <>
-            <h1>Admin Moderation Console</h1>
-            <div className="card">
-              <h3>Reports ({reports.length})</h3>
-              {reports.length === 0 ? <p className="muted">No open reports.</p> : reports.map((r) => (
-                <div key={r.id}>{r.targetType}: {r.targetId} — {r.reason} ({r.status})</div>
-              ))}
-            </div>
-            <div className="card">
-              <h3>Users</h3>
-              {users.filter((u) => u.category !== "ADMIN").map((u) => (
-                <div className="row between" key={u.id}>
-                  <span>{u.name} ({u.status})</span>
-                  <button className={u.status === "ACTIVE" ? "danger" : "primary"} onClick={async () => {
-                    await api.toggleSuspend(u.id);
+                <div className="row">
+                  <button className="sm" onClick={async () => {
+                    await api.createReport(me.id, "USER", chatOther.id, "Reported from conversation");
                     await refreshUserData(me);
-                    notify(`Updated ${u.name}`);
-                  }}>{u.status === "ACTIVE" ? "Suspend" : "Reactivate"}</button>
+                    notify("Report sent to moderation queue.");
+                  }}>Report</button>
+                  <button className="danger sm" onClick={async () => {
+                    await api.block(me.id, chatOther.id);
+                    setActiveChat(null);
+                    await refreshUserData(me);
+                    notify("User blocked.");
+                  }}>Block</button>
                 </div>
-              ))}
-            </div>
-          </>
-        )}
-      </main>
-      {toast && <div className="toast">{toast}</div>}
+              </div>
+
+              <div className="chat-panel">
+                <div className="chat-head">
+                  <span className="subtle">Daily starter: “{starter}”</span>
+                  <button className="sm" onClick={() => setDraft(starter)}>Insert</button>
+                </div>
+                <div className="chat-stream">
+                  {messages.length === 0 ? (
+                    <p className="subtle">No messages yet. Say hello using today’s starter.</p>
+                  ) : (
+                    messages.map((m) => (
+                      <div key={m.id} className={`msg ${m.senderId === me.id ? "mine" : ""}`}>
+                        <div>{m.content}</div>
+                        {m.scamWarning && <div className="msg-warn">Safety notice: {m.scamWarning}</div>}
+                      </div>
+                    ))
+                  )}
+                </div>
+                <form className="chat-compose" onSubmit={sendMsg}>
+                  <input
+                    className="grow"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Write a message… (try ‘send OTP’ to test live safety screening)"
+                  />
+                  <button type="submit" className="primary">Send</button>
+                </form>
+              </div>
+            </>
+          ) : tab === "home" ? (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Good day, {me.name.split(" ")[0]}</h1>
+                  <p>Your intergenerational connections, mentorship, and shared stories in one quiet space.</p>
+                </div>
+                <button className="primary" onClick={() => setTab("discover")}>Find My Connection</button>
+              </div>
+
+              <div className="kpi-strip">
+                <div className="kpi-cell">
+                  <div className="kpi-label">Active connections</div>
+                  <div className="kpi-val">{activeConns.length}</div>
+                  <div className="kpi-note">Messaging unlocked</div>
+                </div>
+                <div className="kpi-cell">
+                  <div className="kpi-label">Pending requests</div>
+                  <div className="kpi-val">{pendingInbound.length}</div>
+                  <div className="kpi-note">Awaiting your review</div>
+                </div>
+                <div className="kpi-cell">
+                  <div className="kpi-label">Published stories</div>
+                  <div className="kpi-val">{stories.length}</div>
+                  <div className="kpi-note">Across generations</div>
+                </div>
+              </div>
+
+              <div className="grid-2">
+                <div className="panel tint">
+                  <span className="tag sage" style={{ alignSelf: "flex-start" }}>Primary workflow</span>
+                  <h2>Find My Connection</h2>
+                  <p className="muted">
+                    Ranked by shared interests (30%), purpose (25%), style (15%), availability (15%),
+                    language (10%), and age eligibility (5%).
+                  </p>
+                  <div style={{ marginTop: 4 }}>
+                    <button className="primary" onClick={() => setTab("discover")}>Browse Matches →</button>
+                  </div>
+                </div>
+
+                <div className="panel warm">
+                  <span className="tag terra" style={{ alignSelf: "flex-start" }}>Daily conversation starter</span>
+                  <h2 style={{ fontSize: 20, lineHeight: 1.35 }}>“{starter}”</h2>
+                  <p className="subtle">Use this prompt inside any active chat to spark a thoughtful exchange.</p>
+                </div>
+              </div>
+
+              <div className="row between">
+                <h2>Recent Stories</h2>
+                <button className="ghost sm" onClick={() => setTab("stories")}>View all →</button>
+              </div>
+              <div className="grid-2">
+                {stories.slice(0, 2).map((s) => (
+                  <article className="panel" key={s.id}>
+                    <span className="tag" style={{ alignSelf: "flex-start" }}>{s.theme}</span>
+                    <h3>{s.title}</h3>
+                    <p className="muted">{s.body}</p>
+                    <div className="subtle">By {s.authorName} · {s.authorCategory}</div>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : tab === "discover" ? (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Discover</h1>
+                  <p>Compatibility scores computed live by the Python FastAPI matching service.</p>
+                </div>
+              </div>
+
+              <div className="cards-grid">
+                {matches.map((m) => {
+                  const existing = connections.find((c) => (c.userA === m.user.id || c.userB === m.user.id) && ["PENDING", "ACCEPTED"].includes(c.status));
+                  return (
+                    <div className="panel" key={m.user.id}>
+                      <div className="row between" style={{ flexWrap: "nowrap" }}>
+                        <div className="row" style={{ flexWrap: "nowrap" }}>
+                          <div className={`avatar ${avatarClass(m.user.id)}`}>{initials(m.user.name)}</div>
+                          <div>
+                            <h3>{m.user.name}</h3>
+                            <div className="subtle">{m.user.category} · {m.user.age} · {m.user.area}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="compat-block">
+                        <div className="compat-head">
+                          <span className="subtle">Compatibility score</span>
+                          <strong>{m.percent}%</strong>
+                        </div>
+                        <div className="compat-track">
+                          <div className="compat-fill" style={{ width: `${m.percent}%` }} />
+                        </div>
+                      </div>
+
+                      <p className="muted">{m.user.bio}</p>
+
+                      {m.reasons.slice(0, 2).map((r) => (
+                        <div key={r} className="sage-text" style={{ fontSize: 13.5 }}>• {r}</div>
+                      ))}
+
+                      {m.sharedInterests.length > 0 && (
+                        <div className="row">{m.sharedInterests.map((t) => <span key={t} className="tag sage">{t}</span>)}</div>
+                      )}
+
+                      <div className="divider" />
+                      <div className="row between">
+                        {existing?.status === "ACCEPTED" ? (
+                          <button className="primary sm" onClick={() => openChat(existing.id)}>Open Chat</button>
+                        ) : existing?.status === "PENDING" ? (
+                          <button className="sm" disabled>Request Pending</button>
+                        ) : (
+                          <button className="primary sm" onClick={async () => {
+                            await api.sendConnection(me.id, m.user.id);
+                            await refreshUserData(me);
+                            notify("Connection request sent.");
+                          }}>Connect</button>
+                        )}
+                        <div className="row" style={{ gap: 4 }}>
+                          <button className="ghost sm" onClick={async () => {
+                            await api.createReport(me.id, "USER", m.user.id, "Reported from Discover");
+                            await refreshUserData(me);
+                            notify("Report submitted.");
+                          }}>Report</button>
+                          <button className="ghost sm" style={{ color: "var(--danger)" }} onClick={async () => {
+                            await api.block(me.id, m.user.id);
+                            await refreshUserData(me);
+                            notify("User blocked.");
+                          }}>Block</button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <h2 style={{ marginTop: 8 }}>Verified Mentors</h2>
+              <div className="list-panel">
+                {mentors.map((mp) => (
+                  <div className="list-row" key={mp.userId}>
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <div className={`avatar ${avatarClass(mp.userId)}`}>{initials(mp.name)}</div>
+                      <div>
+                        <h3>{mp.name}</h3>
+                        <div className="subtle">{mp.education} · {mp.experience}</div>
+                        <div className="row" style={{ marginTop: 6 }}>
+                          {mp.expertise.map((e) => <span key={e} className="tag">{e}</span>)}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="tag sage">Verified Mentor</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : tab === "connections" ? (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Connections</h1>
+                  <p>Messaging unlocks only after mutual acceptance.</p>
+                </div>
+              </div>
+              <div className="list-panel">
+                {connections.length === 0 ? (
+                  <div className="list-row"><p className="muted">No connections yet. Start from Discover.</p></div>
+                ) : (
+                  connections.map((c) => {
+                    const other = userById(c.userA === me.id ? c.userB : c.userA);
+                    if (!other) return null;
+                    return (
+                      <div className="list-row" key={c.id}>
+                        <div className="row" style={{ flexWrap: "nowrap" }}>
+                          <div className={`avatar ${avatarClass(other.id)}`}>{initials(other.name)}</div>
+                          <div>
+                            <h3>{other.name}</h3>
+                            <div className="subtle">{other.category} · {other.area}</div>
+                          </div>
+                        </div>
+                        <div className="row">
+                          <span className={`tag ${c.status === "ACCEPTED" ? "sage" : c.status === "PENDING" ? "terra" : "danger"}`}>
+                            {c.status}
+                          </span>
+                          {c.status === "ACCEPTED" && (
+                            <button className="primary sm" onClick={() => openChat(c.id)}>Message</button>
+                          )}
+                          {c.status === "PENDING" && c.requestedBy !== me.id && (
+                            <>
+                              <button className="primary sm" onClick={async () => {
+                                await api.respondConnection(c.id, me.id, true);
+                                await refreshUserData(me);
+                                notify("Connected! Messaging unlocked.");
+                              }}>Accept</button>
+                              <button className="sm" onClick={async () => {
+                                await api.respondConnection(c.id, me.id, false);
+                                await refreshUserData(me);
+                              }}>Decline</button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          ) : tab === "messages" ? (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Messages</h1>
+                  <p>Every message is screened by the Python anti-scam service in real time.</p>
+                </div>
+              </div>
+              <div className="list-panel">
+                {activeConns.length === 0 ? (
+                  <div className="list-row"><p className="muted">No active conversations yet. Accept a connection request first.</p></div>
+                ) : (
+                  activeConns.map((c) => {
+                    const other = userById(c.userA === me.id ? c.userB : c.userA);
+                    return (
+                      <div className="list-row" key={c.id}>
+                        <div className="row" style={{ flexWrap: "nowrap" }}>
+                          <div className={`avatar ${avatarClass(other?.id)}`}>{initials(other?.name)}</div>
+                          <div>
+                            <h3>{other?.name}</h3>
+                            <div className="subtle">{other?.category} · Active connection</div>
+                          </div>
+                        </div>
+                        <button className="primary sm" onClick={() => openChat(c.id)}>Open Conversation</button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          ) : tab === "stories" ? (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Stories Across Generations</h1>
+                  <p>Preserve childhood memories, life lessons, and moments worth passing forward.</p>
+                </div>
+              </div>
+
+              <form className="panel" onSubmit={async (e) => {
+                e.preventDefault();
+                if (!storyTitle.trim() || !storyBody.trim()) return;
+                await api.createStory(me.id, storyTheme, storyTitle, storyBody);
+                setStoryTitle(""); setStoryBody("");
+                await refreshUserData(me);
+                notify("Story published.");
+              }}>
+                <h3>Share a Story</h3>
+                <div className="row">
+                  <input className="grow" value={storyTitle} onChange={(e) => setStoryTitle(e.target.value)} placeholder="Story title" />
+                  <select
+                    value={storyTheme}
+                    onChange={(e) => setStoryTheme(e.target.value)}
+                    style={{ width: 180, minHeight: 46, borderRadius: 8, border: "1px solid var(--line-strong)", padding: "0 10px", font: "inherit" }}
+                  >
+                    {["Life Lesson", "Childhood", "Achievement", "Tradition", "Gratitude"].map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <textarea value={storyBody} onChange={(e) => setStoryBody(e.target.value)} placeholder="Share a memory, reflection, or lesson…" />
+                <div className="row" style={{ justifyContent: "flex-end" }}>
+                  <button type="submit" className="primary">Publish Story</button>
+                </div>
+              </form>
+
+              <div className="cards-grid">
+                {stories.map((s) => (
+                  <article className="panel" key={s.id}>
+                    <div className="row between">
+                      <span className="tag">{s.theme}</span>
+                      <span className="subtle">{s.authorCategory}</span>
+                    </div>
+                    <h3>{s.title}</h3>
+                    <p className="muted">{s.body}</p>
+                    <div className="divider" />
+                    <div className="subtle">By {s.authorName}</div>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Moderation Console</h1>
+                  <p>Review reported accounts, manage user access, and protect vulnerable members.</p>
+                </div>
+              </div>
+
+              <div className="list-panel">
+                <div className="list-row" style={{ background: "var(--canvas)" }}>
+                  <strong style={{ fontSize: 13, color: "var(--ink-2)" }}>REPORTS QUEUE ({reports.length})</strong>
+                </div>
+                {reports.length === 0 ? (
+                  <div className="list-row"><p className="muted">Queue is clear. No open reports.</p></div>
+                ) : (
+                  reports.map((r) => (
+                    <div className="list-row" key={r.id}>
+                      <div>
+                        <strong>{r.reason}</strong>
+                        <div className="subtle">{r.targetType} · Target {r.targetId}</div>
+                      </div>
+                      <span className="tag terra">{r.status}</span>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="list-panel">
+                <div className="list-row" style={{ background: "var(--canvas)" }}>
+                  <strong style={{ fontSize: 13, color: "var(--ink-2)" }}>MEMBER ACCOUNTS</strong>
+                </div>
+                {users.filter((u) => u.category !== "ADMIN").map((u) => (
+                  <div className="list-row" key={u.id}>
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <div className={`avatar sm ${avatarClass(u.id)}`}>{initials(u.name)}</div>
+                      <div>
+                        <strong>{u.name}</strong>
+                        <div className="subtle">{u.category} · {u.email}</div>
+                      </div>
+                    </div>
+                    <div className="row">
+                      <span className={`tag ${u.status === "ACTIVE" ? "sage" : "danger"}`}>{u.status}</span>
+                      <button className={u.status === "ACTIVE" ? "danger sm" : "primary sm"} onClick={async () => {
+                        await api.toggleSuspend(u.id);
+                        await refreshUserData(me);
+                        notify(`Updated ${u.name}`);
+                      }}>
+                        {u.status === "ACTIVE" ? "Suspend" : "Reactivate"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+
+      <nav className="mobile-nav" aria-label="Mobile navigation">
+        {navItems.slice(0, 5).map((item) => (
+          <button
+            key={item.id}
+            className={tab === item.id && !activeChat ? "active" : ""}
+            onClick={() => { setTab(item.id); setActiveChat(null); }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </nav>
+
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }

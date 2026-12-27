@@ -49,4 +49,9 @@ public class Models {
     ) {}
 
     public record Block(String blockerId, String blockedId, long createdAt) {}
+
+    public record ProfileDetails(
+        User user, List<String> interests, List<String> purposes,
+        List<String> traits, String style, List<String> availability, List<String> languages
+    ) {}
 }

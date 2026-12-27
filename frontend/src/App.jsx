@@ -8,7 +8,11 @@ const STARTERS = [
   "What is a simple recipe or meal that reminds you of home?"
 ];
 
-const INTEREST_OPTIONS = ["Music", "Gardening", "Cooking", "Reading", "Walking", "History", "Chess", "Technology"];
+const INTEREST_OPTIONS = ["Music", "Gardening", "Cooking", "Reading", "Walking", "History", "Chess", "Technology", "Art", "Travel", "Sharing Experiences", "Learning Life Experiences"];
+const PURPOSE_OPTIONS = ["Companionship", "Conversation", "Guidance", "Hobby Sharing", "Friendship", "Storytelling"];
+const AVAILABILITY_OPTIONS = ["Mornings", "Afternoons", "Evenings", "Weekends"];
+const LANGUAGE_OPTIONS = ["English", "Tamil", "Hindi", "Telugu", "Malayalam", "Kannada"];
+const STYLE_OPTIONS = ["Text", "Voice notes", "Text & Voice", "Slow & thoughtful"];
 
 const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
@@ -154,6 +158,10 @@ export default function App() {
   const [storyTitle, setStoryTitle] = useState("");
   const [storyBody, setStoryBody] = useState("");
   const [storyTheme, setStoryTheme] = useState("Life Lesson");
+  const [profileForm, setProfileForm] = useState(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "" });
+  const [pwMsg, setPwMsg] = useState({ error: "", ok: "" });
   const [toast, setToast] = useState("");
 
   const notify = (msg) => {
@@ -174,18 +182,34 @@ export default function App() {
 
   const refreshUserData = async (u) => {
     if (!u) return;
-    const [m, c, s, r, allU] = await Promise.all([
+    const [m, c, s, r, allU, pd] = await Promise.all([
       api.matches(u.id),
       api.connections(u.id),
       api.stories(),
       api.reports(),
-      api.users()
+      api.users(),
+      api.profile(u.id).catch(() => null)
     ]);
     setMatches(m);
     setConnections(c);
     setStories(s);
     setReports(r);
     setUsers(allU);
+    if (pd) {
+      setMe(pd.user);
+      setProfileForm({
+        name: pd.user.name,
+        age: pd.user.age,
+        area: pd.user.area || "",
+        bio: pd.user.bio || "",
+        interests: pd.interests || [],
+        purposes: pd.purposes || [],
+        traits: pd.traits || [],
+        style: pd.style || "Text & Voice",
+        availability: pd.availability || [],
+        languages: pd.languages || ["English"]
+      });
+    }
   };
 
   const login = async (u) => {
@@ -451,6 +475,7 @@ export default function App() {
     { id: "connections", label: "Connections", count: pendingInbound.length },
     { id: "messages", label: "Messages", count: activeConns.length },
     { id: "stories", label: "Stories" },
+    { id: "profile", label: "Profile" },
     ...(me.category === "ADMIN" ? [{ id: "admin", label: "Moderation", count: reports.length }] : [])
   ];
 
@@ -472,13 +497,18 @@ export default function App() {
         </nav>
 
         <div className="sidebar-foot">
-          <div className="user-chip">
+          <button
+            type="button"
+            className="user-chip"
+            onClick={() => { setTab("profile"); setActiveChat(null); }}
+            style={{ border: "none", background: "transparent", padding: 0, textAlign: "left", cursor: "pointer", width: "100%" }}
+          >
             <div className={`avatar sm ${avatarClass(me.id)}`}>{initials(me.name)}</div>
             <div>
               <strong>{me.name}</strong>
               <span>{me.category} · {me.area}</span>
             </div>
-          </div>
+          </button>
           <button className="ghost sm" style={{ textAlign: "left" }} onClick={() => { setMe(null); setActiveChat(null); }}>
             Switch account
           </button>
@@ -960,6 +990,189 @@ export default function App() {
                     <div className="subtle">By {s.authorName}</div>
                   </article>
                 ))}
+              </div>
+            </>
+          ) : tab === "profile" ? (
+            <>
+              <div className="page-head">
+                <div>
+                  <h1>Profile &amp; Preferences</h1>
+                  <p>Keep your details and matching preferences up to date. Changes save to the database immediately.</p>
+                </div>
+              </div>
+
+              <div className="panel tint">
+                <div className="row" style={{ flexWrap: "nowrap" }}>
+                  <div className={`avatar ${avatarClass(me.id)}`} style={{ width: 60, height: 60, fontSize: 20 }}>
+                    {initials(me.name)}
+                  </div>
+                  <div>
+                    <h2>{me.name}</h2>
+                    <div className="muted" style={{ fontSize: 14 }}>
+                      {me.email} · {me.category} · Age {me.age} · <span className="sage-text">Verified</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {profileForm && (
+                <form
+                  className="panel"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setProfileBusy(true);
+                    try {
+                      const updated = await api.updateProfile(me.id, {
+                        ...profileForm,
+                        age: Number(profileForm.age)
+                      });
+                      setMe(updated.user);
+                      await refreshUserData(updated.user);
+                      notify("Profile and preferences saved.");
+                    } catch (err) {
+                      notify(err.message);
+                    } finally {
+                      setProfileBusy(false);
+                    }
+                  }}
+                >
+                  <h2>Personal Details</h2>
+                  <div className="grid-2">
+                    <label className="field">
+                      Full name
+                      <input
+                        required
+                        value={profileForm.name}
+                        onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                      />
+                    </label>
+                    <label className="field">
+                      Age (18+)
+                      <input
+                        type="number" min={18} max={120} required
+                        value={profileForm.age}
+                        onChange={(e) => setProfileForm({ ...profileForm, age: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <label className="field">
+                    City / general area (never exact street address)
+                    <input
+                      value={profileForm.area}
+                      onChange={(e) => setProfileForm({ ...profileForm, area: e.target.value })}
+                    />
+                  </label>
+                  <label className="field">
+                    Short bio
+                    <textarea
+                      value={profileForm.bio}
+                      onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
+                      placeholder="Tell others a little about yourself and what you enjoy talking about…"
+                    />
+                  </label>
+
+                  <div className="divider" />
+                  <h2>Matching Preferences</h2>
+                  <p className="subtle">Used to calculate your compatibility scores in Discover.</p>
+
+                  {[
+                    ["interests", "Interests", INTEREST_OPTIONS],
+                    ["purposes", "Connection purpose", PURPOSE_OPTIONS],
+                    ["availability", "Availability", AVAILABILITY_OPTIONS],
+                    ["languages", "Languages", LANGUAGE_OPTIONS]
+                  ].map(([key, label, options]) => (
+                    <div className="field" key={key}>
+                      {label}
+                      <div className="chip-row">
+                        {options.map((opt) => {
+                          const list = profileForm[key] || [];
+                          const active = list.includes(opt);
+                          return (
+                            <button
+                              key={opt} type="button"
+                              className={`interest-chip ${active ? "active" : ""}`}
+                              onClick={() => setProfileForm({
+                                ...profileForm,
+                                [key]: active ? list.filter((x) => x !== opt) : [...list, opt]
+                              })}
+                            >{opt}</button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+
+                  <div className="field">
+                    Preferred conversation style
+                    <div className="chip-row">
+                      {STYLE_OPTIONS.map((st) => (
+                        <button
+                          key={st} type="button"
+                          className={`interest-chip ${profileForm.style === st ? "active" : ""}`}
+                          onClick={() => setProfileForm({ ...profileForm, style: st })}
+                        >{st}</button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="row" style={{ justifyContent: "flex-end", marginTop: 6 }}>
+                    <button type="submit" className="primary" disabled={profileBusy}>
+                      {profileBusy ? "Saving…" : "Save Changes"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <form
+                className="panel"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setPwMsg({ error: "", ok: "" });
+                  try {
+                    await api.changePassword(me.id, pwForm.currentPassword, pwForm.newPassword);
+                    setPwForm({ currentPassword: "", newPassword: "" });
+                    setPwMsg({ error: "", ok: "Password updated successfully." });
+                  } catch (err) {
+                    setPwMsg({ error: err.message, ok: "" });
+                  }
+                }}
+              >
+                <h2>Change Password</h2>
+                {pwMsg.error && <div className="form-error">{pwMsg.error}</div>}
+                {pwMsg.ok && <div className="tag sage" style={{ alignSelf: "flex-start" }}>{pwMsg.ok}</div>}
+                <div className="grid-2">
+                  <label className="field">
+                    Current password
+                    <input
+                      type="password" required
+                      value={pwForm.currentPassword}
+                      onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+                    />
+                  </label>
+                  <label className="field">
+                    New password (6+ chars)
+                    <input
+                      type="password" required minLength={6}
+                      value={pwForm.newPassword}
+                      onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <div className="row" style={{ justifyContent: "flex-end" }}>
+                  <button type="submit">Update Password</button>
+                </div>
+              </form>
+
+              <div className="panel">
+                <div className="row between">
+                  <div>
+                    <h3>Safety &amp; Session</h3>
+                    <p className="subtle">Never share OTPs, bank/UPI details, or send money to anyone.</p>
+                  </div>
+                  <button className="danger sm" onClick={() => { setMe(null); setActiveChat(null); setProfileForm(null); }}>
+                    Sign Out
+                  </button>
+                </div>
               </div>
             </>
           ) : (

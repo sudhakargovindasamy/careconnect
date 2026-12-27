@@ -13,6 +13,10 @@ export const api = {
   login: (email, password) => req("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   signup: (payload) => req("/api/auth/signup", { method: "POST", body: JSON.stringify(payload) }),
   users: () => req("/api/users"),
+  profile: (id) => req(`/api/users/${id}/profile`),
+  updateProfile: (id, payload) => req(`/api/users/${id}/profile`, { method: "PUT", body: JSON.stringify(payload) }),
+  changePassword: (id, currentPassword, newPassword) =>
+    req(`/api/users/${id}/password`, { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) }),
   matches: (userId, friendMode = false) => req(`/api/matches?userId=${userId}&friendMode=${friendMode}`),
   mentors: () => req("/api/mentors"),
   connections: (userId) => req(`/api/connections?userId=${userId}`),

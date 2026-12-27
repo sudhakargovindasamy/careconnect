@@ -59,6 +59,55 @@ public class ApiController {
         return store.getUsers();
     }
 
+    @GetMapping("/users/{id}/profile")
+    public ResponseEntity<?> getProfile(@PathVariable String id) {
+        try {
+            return ResponseEntity.ok(store.getProfile(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    @PutMapping("/users/{id}/profile")
+    public ResponseEntity<?> updateProfile(@PathVariable String id, @RequestBody Map<String, Object> body) {
+        try {
+            Integer age = body.get("age") instanceof Number n ? n.intValue() : null;
+            return ResponseEntity.ok(store.updateProfile(
+                id,
+                (String) body.get("name"),
+                age,
+                (String) body.get("area"),
+                (String) body.get("bio"),
+                toStringList(body.get("interests")),
+                toStringList(body.get("purposes")),
+                toStringList(body.get("traits")),
+                (String) body.get("style"),
+                toStringList(body.get("availability")),
+                toStringList(body.get("languages"))
+            ));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/users/{id}/password")
+    public ResponseEntity<?> changePassword(@PathVariable String id, @RequestBody Map<String, String> body) {
+        try {
+            store.changePassword(id, body.get("currentPassword"), body.get("newPassword"));
+            return ResponseEntity.ok(Map.of("status", "updated"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    private List<String> toStringList(Object val) {
+        if (val instanceof List<?> list) {
+            return list.stream().map(String::valueOf).toList();
+        }
+        return null;
+    }
+
     @GetMapping("/matches")
     public List<MatchResult> matches(
         @RequestParam String userId,

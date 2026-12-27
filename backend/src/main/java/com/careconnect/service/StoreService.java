@@ -279,6 +279,52 @@ public class StoreService {
         return userRepo.findAll().stream().map(StoreService::toUser).toList();
     }
 
+    public ProfileDetails getProfile(String userId) {
+        UserEntity u = userRepo.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return new ProfileDetails(
+            toUser(u), splitCsv(u.interests), splitCsv(u.purposes),
+            splitCsv(u.traits), u.style, splitCsv(u.availability), splitCsv(u.languages)
+        );
+    }
+
+    public ProfileDetails updateProfile(
+        String userId, String name, Integer age, String area, String bio,
+        List<String> interests, List<String> purposes, List<String> traits,
+        String style, List<String> availability, List<String> languages
+    ) {
+        UserEntity u = userRepo.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (name != null && !name.isBlank()) u.name = name.trim();
+        if (age != null) {
+            if (age < 18 || age > 120) throw new IllegalArgumentException("Age must be between 18 and 120");
+            u.age = age;
+        }
+        if (area != null) u.area = area.trim().isEmpty() ? "India" : area.trim();
+        if (bio != null) u.bio = bio.trim();
+        if (interests != null) u.interests = String.join(",", interests);
+        if (purposes != null) u.purposes = String.join(",", purposes);
+        if (traits != null) u.traits = String.join(",", traits);
+        if (style != null && !style.isBlank()) u.style = style.trim();
+        if (availability != null) u.availability = String.join(",", availability);
+        if (languages != null && !languages.isEmpty()) u.languages = String.join(",", languages);
+        userRepo.save(u);
+        return getProfile(userId);
+    }
+
+    public void changePassword(String userId, String currentPassword, String newPassword) {
+        UserEntity u = userRepo.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (currentPassword == null || !u.passwordHash.equals(hashPassword(u.id, currentPassword))) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException("New password must be at least 6 characters");
+        }
+        u.passwordHash = hashPassword(u.id, newPassword);
+        userRepo.save(u);
+    }
+
     public List<MentorProfile> getMentors() {
         return mentorRepo.findAll().stream().map(StoreService::toMentor).toList();
     }

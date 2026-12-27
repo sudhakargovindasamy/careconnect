@@ -42,7 +42,8 @@ public class StoreService {
 
     @PostConstruct
     public void seedIfEmpty() {
-        if (userRepo.count() > 0) return;
+        ensureTestUser();
+        if (userRepo.count() > 1) return;
 
         long now = System.currentTimeMillis();
         long hr = 3_600_000L;
@@ -99,6 +100,28 @@ public class StoreService {
         saveSeedStory("s2", "u_sundaram", "Sundaram Rao", "ELDERLY", "Life Lesson",
             "The Bridge That Taught Me Humility",
             "A senior mason spotted a drainage flaw I missed. Good ideas never care about titles.", now - 20 * hr);
+    }
+
+    private void ensureTestUser() {
+        if (userRepo.findByEmailIgnoreCase("testing@gmail.com").isPresent()) return;
+        UserEntity u = new UserEntity();
+        u.id = "u_testing";
+        u.name = "Testing User";
+        u.email = "testing@gmail.com";
+        u.passwordHash = hashPassword(u.id, "Password@123");
+        u.category = "YOUNG";
+        u.age = 25;
+        u.area = "Chennai";
+        u.bio = "Test account for CareConnect.";
+        u.verified = true;
+        u.status = "ACTIVE";
+        u.interests = "Music,Gardening,Reading";
+        u.purposes = "Companionship,Conversation";
+        u.traits = "Warm,Calm";
+        u.style = "Text & Voice";
+        u.availability = "Evenings,Weekends";
+        u.languages = "English";
+        userRepo.save(u);
     }
 
     private void saveSeedUser(

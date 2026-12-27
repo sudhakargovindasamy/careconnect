@@ -25,7 +25,12 @@ Open **http://localhost:5173** and pick a demo account (`Meera`, `Arjun`, `Dr. A
 ./scripts/run.sh test
 ```
 
+## Database
+
+- Uses local file-backed **H2 database** (`backend/data/careconnect.mv.db`, auto-seeded on first start, persists across restarts).
+- Inspect locally: `http://localhost:8080/h2-console` (`JDBC URL`: `jdbc:h2:file:./data/careconnect`, user `sa`, blank password).
+- Switch to external PostgreSQL/MySQL later: add the JDBC driver to `backend/pom.xml` and set `DB_URL`, `DB_USER`, `DB_PASSWORD` env vars.
+
 ## Notes
 
-- Sample uses in-memory seeded data in Spring Boot (ready to swap for PostgreSQL/JPA when upgrading features).
 - Previous Android Kotlin/Compose prototype is preserved in git history (`2c9718c`).

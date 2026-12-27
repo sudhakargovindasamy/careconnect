@@ -4,6 +4,7 @@ frontend/dist/
 
 # Maven / Java
 backend/target/
+backend/data/
 
 # Python
 python-service/__pycache__/

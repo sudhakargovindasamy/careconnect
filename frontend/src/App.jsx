@@ -58,23 +58,6 @@ function IntroSplash({ onDone }) {
   );
 }
 
-function StatusPill({ health }) {
-  const ok = health?.status === "ok" && health?.pythonConnected;
-  const label = !health
-    ? "Checking services"
-    : health.status !== "ok"
-      ? "Backend offline"
-      : health.pythonConnected
-        ? "API & Matching Online"
-        : "API Online · Python Offline";
-  return (
-    <span className="status-dot-pill">
-      <span className={`dot ${ok ? "ok" : "warn"}`} />
-      {label}
-    </span>
-  );
-}
-
 export default function App() {
   const [showIntro, setShowIntro] = useState(true);
   const [authTab, setAuthTab] = useState("signin"); // signin | signup
@@ -88,7 +71,6 @@ export default function App() {
     category: "YOUNG", area: "", bio: "", interests: ["Music", "Gardening"]
   });
 
-  const [health, setHealth] = useState(null);
   const [users, setUsers] = useState([]);
   const [me, setMe] = useState(null);
   const [tab, setTab] = useState("home");
@@ -114,8 +96,7 @@ export default function App() {
   const starter = STARTERS[Math.floor(Date.now() / 86400000) % STARTERS.length];
 
   useEffect(() => {
-    api.health().then(setHealth).catch(() => setHealth({ status: "down" }));
-    api.users().then(setUsers).catch(() => notify("Start Spring Boot backend on :8080"));
+    api.users().then(setUsers).catch(() => notify("Unable to reach CareConnect right now."));
     api.mentors().then(setMentors).catch(() => {});
     api.stories().then(setStories).catch(() => {});
   }, []);
@@ -216,7 +197,6 @@ export default function App() {
         <div className="entry-shell">
           <header className="entry-top">
             <BrandMark />
-            <StatusPill health={health} />
           </header>
 
           <section className="entry-grid">
@@ -374,7 +354,7 @@ export default function App() {
 
           <footer className="entry-foot">
             <span>CareConnect · Connecting Generations. Creating Belonging.</span>
-            <span>React · Spring Boot · Python FastAPI</span>
+            <span>Safety-first · Mutual consent · 18+</span>
           </footer>
 
           {toast && <div className="toast" role="status">{toast}</div>}
@@ -415,7 +395,6 @@ export default function App() {
         </nav>
 
         <div className="sidebar-foot">
-          <StatusPill health={health} />
           <div className="user-chip">
             <div className={`avatar sm ${avatarClass(me.id)}`}>{initials(me.name)}</div>
             <div>
@@ -478,7 +457,7 @@ export default function App() {
                     className="grow"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Write a message… (try ‘send OTP’ to test live safety screening)"
+                    placeholder="Write a message…"
                   />
                   <button type="submit" className="primary">Send</button>
                 </form>
@@ -552,7 +531,7 @@ export default function App() {
               <div className="page-head">
                 <div>
                   <h1>Discover</h1>
-                  <p>Compatibility scores computed live by the Python FastAPI matching service.</p>
+                  <p>Profiles ranked by shared interests, purpose, language, and availability.</p>
                 </div>
               </div>
 
@@ -697,7 +676,7 @@ export default function App() {
               <div className="page-head">
                 <div>
                   <h1>Messages</h1>
-                  <p>Every message is screened by the Python anti-scam service in real time.</p>
+                  <p>Private conversations protected by built-in safety screening.</p>
                 </div>
               </div>
               <div className="list-panel">

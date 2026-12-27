@@ -285,16 +285,6 @@ p { margin: 0; }
 .av-5 { background: #e4e6d8; }
 
 /* ---------- Status & Badges ---------- */
-.status-dot-pill {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 12.5px; font-weight: 500; color: var(--ink-2);
-  padding: 5px 10px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--surface);
-}
-.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); }
-.dot.ok { background: var(--sage); }
-.dot.warn { background: #b87a00; }
-
 .tag {
   display: inline-flex; align-items: center;
   padding: 3px 9px; border-radius: 6px;

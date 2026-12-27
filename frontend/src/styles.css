@@ -381,6 +381,62 @@ textarea { min-height: 96px; resize: vertical; }
   display: flex; gap: 10px; align-items: center; background: var(--surface);
 }
 
+/* ---------- Overview Rich Layout ---------- */
+.home-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: 16px;
+}
+.hero-panel {
+  background: var(--sage-soft);
+  border: 1px solid #cddcd3;
+  border-radius: var(--radius);
+  padding: 26px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+}
+.hero-date { font-size: 12.5px; font-weight: 600; color: var(--sage); text-transform: uppercase; letter-spacing: 0.06em; }
+.hero-panel h1 { font-size: 34px; line-height: 1.14; margin-top: 6px; }
+.hero-panel p { font-size: 15.5px; color: var(--ink-2); max-width: 440px; }
+.spotlight-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+}
+.spotlight-top { display: flex; justify-content: space-between; align-items: center; }
+.spotlight-label { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.section-head h2 { font-size: 21px; }
+.safety-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 13.5px; color: var(--ink-2);
+}
+.safety-note strong { color: var(--ink); }
+
+.starter-panel {
+  background: var(--terracotta-soft);
+  border: 1px solid #ebd4c7;
+  border-radius: var(--radius);
+  padding: 22px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+}
+.starter-quote {
+  font-family: var(--serif); font-size: 21px; line-height: 1.38; color: var(--ink); font-weight: 500;
+}
+.home-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: 16px;
+}
+@media (max-width: 860px) {
+  .home-hero-grid, .home-split { grid-template-columns: 1fr; }
+}
+
 /* ---------- Toast ---------- */
 .toast {
   position: fixed; bottom: 24px; right: 24px;

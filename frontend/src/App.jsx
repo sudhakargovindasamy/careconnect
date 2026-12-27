@@ -162,7 +162,9 @@ export default function App() {
   };
 
   const userById = (id) => users.find((u) => u.id === id);
-  const starter = STARTERS[Math.floor(Date.now() / 86400000) % STARTERS.length];
+  const [starterIdx, setStarterIdx] = useState(() => Math.floor(Date.now() / 86400000) % STARTERS.length);
+  const starter = STARTERS[starterIdx];
+  const todayLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
   useEffect(() => {
     api.users().then(setUsers).catch(() => notify("Unable to reach CareConnect right now."));
@@ -540,19 +542,74 @@ export default function App() {
             </>
           ) : tab === "home" ? (
             <>
-              <div className="page-head">
-                <div>
-                  <h1>Good day, {me.name.split(" ")[0]}</h1>
-                  <p>Your intergenerational connections, mentorship, and shared stories in one quiet space.</p>
+              <div className="home-hero-grid">
+                <div className="hero-panel">
+                  <div>
+                    <div className="hero-date">{todayLabel}</div>
+                    <h1>Good day, {me.name.split(" ")[0]}</h1>
+                    <p style={{ marginTop: 10 }}>
+                      Your quiet space for meaningful conversations, shared wisdom, and trusted
+                      intergenerational mentorship.
+                    </p>
+                  </div>
+                  <div className="row">
+                    <button className="primary" onClick={() => setTab("discover")}>Find My Connection</button>
+                    <button onClick={() => setTab("stories")}>Share a Story</button>
+                  </div>
                 </div>
-                <button className="primary" onClick={() => setTab("discover")}>Find My Connection</button>
+
+                {matches[0] ? (
+                  <div className="spotlight-panel">
+                    <div className="spotlight-top">
+                      <span className="spotlight-label">Top recommended match</span>
+                      <span className="tag sage">{matches[0].percent}% match</span>
+                    </div>
+                    <div className="row" style={{ flexWrap: "nowrap" }}>
+                      <div className={`avatar ${avatarClass(matches[0].user.id)}`}>{initials(matches[0].user.name)}</div>
+                      <div>
+                        <h3>{matches[0].user.name}</h3>
+                        <div className="subtle">{matches[0].user.category} · Age {matches[0].user.age} · {matches[0].user.area}</div>
+                      </div>
+                    </div>
+                    <div className="compat-track">
+                      <div className="compat-fill" style={{ width: `${matches[0].percent}%` }} />
+                    </div>
+                    <p className="muted" style={{ fontSize: 14 }}>{matches[0].reasons[0]}</p>
+                    {matches[0].sharedInterests?.length > 0 && (
+                      <div className="row">
+                        {matches[0].sharedInterests.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}
+                      </div>
+                    )}
+                    {(() => {
+                      const ex = connections.find((c) => (c.userA === matches[0].user.id || c.userB === matches[0].user.id) && ["PENDING", "ACCEPTED"].includes(c.status));
+                      return ex?.status === "ACCEPTED" ? (
+                        <button className="primary sm" onClick={() => openChat(ex.id)}>Continue Conversation →</button>
+                      ) : ex?.status === "PENDING" ? (
+                        <button className="sm" disabled>Request Pending</button>
+                      ) : (
+                        <button className="primary sm" onClick={async () => {
+                          await api.sendConnection(me.id, matches[0].user.id);
+                          await refreshUserData(me);
+                          notify("Connection request sent.");
+                        }}>Send Connection Request</button>
+                      );
+                    })()}
+                  </div>
+                ) : (
+                  <div className="spotlight-panel">
+                    <span className="spotlight-label">Getting started</span>
+                    <h3>Explore the community</h3>
+                    <p className="muted">Browse verified profiles matched by shared interests and availability.</p>
+                    <button className="primary sm" onClick={() => setTab("discover")}>Open Discover</button>
+                  </div>
+                )}
               </div>
 
               <div className="kpi-strip">
                 <div className="kpi-cell">
                   <div className="kpi-label">Active connections</div>
                   <div className="kpi-val">{activeConns.length}</div>
-                  <div className="kpi-note">Messaging unlocked</div>
+                  <div className="kpi-note">Private chat unlocked</div>
                 </div>
                 <div className="kpi-cell">
                   <div className="kpi-label">Pending requests</div>
@@ -560,45 +617,123 @@ export default function App() {
                   <div className="kpi-note">Awaiting your review</div>
                 </div>
                 <div className="kpi-cell">
-                  <div className="kpi-label">Published stories</div>
+                  <div className="kpi-label">Shared stories</div>
                   <div className="kpi-val">{stories.length}</div>
                   <div className="kpi-note">Across generations</div>
                 </div>
               </div>
 
-              <div className="grid-2">
-                <div className="panel tint">
-                  <span className="tag sage" style={{ alignSelf: "flex-start" }}>Primary workflow</span>
-                  <h2>Find My Connection</h2>
-                  <p className="muted">
-                    Ranked by shared interests (30%), purpose (25%), style (15%), availability (15%),
-                    language (10%), and age eligibility (5%).
-                  </p>
-                  <div style={{ marginTop: 4 }}>
-                    <button className="primary" onClick={() => setTab("discover")}>Browse Matches →</button>
+              <div className="home-split">
+                <div className="list-panel">
+                  <div className="list-row" style={{ background: "var(--canvas)" }}>
+                    <strong style={{ fontSize: 12.5, color: "var(--ink-2)", letterSpacing: "0.04em" }}>YOUR ACTIVITY</strong>
+                    <button className="ghost sm" onClick={() => setTab("connections")}>View all →</button>
                   </div>
+                  {pendingInbound.length === 0 && activeConns.length === 0 ? (
+                    <div className="list-row">
+                      <p className="muted">No active connections yet. Send a request from Discover to start chatting.</p>
+                    </div>
+                  ) : (
+                    <>
+                      {pendingInbound.slice(0, 2).map((c) => {
+                        const other = userById(c.userA === me.id ? c.userB : c.userA);
+                        return (
+                          <div className="list-row" key={c.id}>
+                            <div className="row" style={{ flexWrap: "nowrap" }}>
+                              <div className={`avatar sm ${avatarClass(other?.id)}`}>{initials(other?.name)}</div>
+                              <div>
+                                <strong>{other?.name}</strong>
+                                <div className="subtle">Sent you a connection request</div>
+                              </div>
+                            </div>
+                            <div className="row">
+                              <button className="primary sm" onClick={async () => {
+                                await api.respondConnection(c.id, me.id, true);
+                                await refreshUserData(me);
+                                notify("Connected! Messaging unlocked.");
+                              }}>Accept</button>
+                              <button className="sm" onClick={async () => {
+                                await api.respondConnection(c.id, me.id, false);
+                                await refreshUserData(me);
+                              }}>Decline</button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {activeConns.slice(0, 2).map((c) => {
+                        const other = userById(c.userA === me.id ? c.userB : c.userA);
+                        return (
+                          <div className="list-row" key={c.id}>
+                            <div className="row" style={{ flexWrap: "nowrap" }}>
+                              <div className={`avatar sm ${avatarClass(other?.id)}`}>{initials(other?.name)}</div>
+                              <div>
+                                <strong>{other?.name}</strong>
+                                <div className="subtle">{other?.category} · Connected</div>
+                              </div>
+                            </div>
+                            <button className="sm" onClick={() => openChat(c.id)}>Message</button>
+                          </div>
+                        );
+                      })}
+                    </>
+                  )}
                 </div>
 
-                <div className="panel warm">
+                <div className="starter-panel">
                   <span className="tag terra" style={{ alignSelf: "flex-start" }}>Daily conversation starter</span>
-                  <h2 style={{ fontSize: 20, lineHeight: 1.35 }}>“{starter}”</h2>
-                  <p className="subtle">Use this prompt inside any active chat to spark a thoughtful exchange.</p>
+                  <div className="starter-quote">“{starter}”</div>
+                  <div className="row between">
+                    <span className="subtle">Break the ice thoughtfully</span>
+                    <button className="sm" onClick={() => setStarterIdx((starterIdx + 1) % STARTERS.length)}>Next prompt</button>
+                  </div>
                 </div>
               </div>
 
-              <div className="row between">
-                <h2>Recent Stories</h2>
-                <button className="ghost sm" onClick={() => setTab("stories")}>View all →</button>
+              {mentors.length > 0 && (
+                <>
+                  <div className="section-head">
+                    <h2>Verified Mentors</h2>
+                    <button className="ghost sm" onClick={() => setTab("discover")}>Explore all →</button>
+                  </div>
+                  <div className="list-panel">
+                    {mentors.slice(0, 2).map((mp) => (
+                      <div className="list-row" key={mp.userId}>
+                        <div className="row" style={{ flexWrap: "nowrap" }}>
+                          <div className={`avatar ${avatarClass(mp.userId)}`}>{initials(mp.name)}</div>
+                          <div>
+                            <h3>{mp.name}</h3>
+                            <div className="subtle">{mp.education} · {mp.expertise.join(" · ")}</div>
+                          </div>
+                        </div>
+                        <span className="tag sage">Verified</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <div className="section-head">
+                <h2>Stories Across Generations</h2>
+                <button className="ghost sm" onClick={() => setTab("stories")}>Read all stories →</button>
               </div>
               <div className="grid-2">
                 {stories.slice(0, 2).map((s) => (
                   <article className="panel" key={s.id}>
-                    <span className="tag" style={{ alignSelf: "flex-start" }}>{s.theme}</span>
+                    <div className="row between">
+                      <span className="tag">{s.theme}</span>
+                      <span className="subtle">{s.authorCategory}</span>
+                    </div>
                     <h3>{s.title}</h3>
                     <p className="muted">{s.body}</p>
-                    <div className="subtle">By {s.authorName} · {s.authorCategory}</div>
+                    <div className="divider" />
+                    <div className="subtle">By {s.authorName}</div>
                   </article>
                 ))}
+              </div>
+
+              <div className="safety-note">
+                <span><strong>Safety reminder:</strong> CareConnect never asks for OTPs, bank/UPI details, or money transfers.</span>
+                <span className="subtle">Report or block anytime inside a chat</span>
               </div>
             </>
           ) : tab === "discover" ? (

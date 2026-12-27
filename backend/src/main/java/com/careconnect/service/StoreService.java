@@ -30,7 +30,13 @@ public class StoreService {
         UserRepo userRepo, ConnectionRepo connRepo, MessageRepo msgRepo,
         MentorRepo mentorRepo, StoryRepo storyRepo, ReportRepo reportRepo, BlockRepo blockRepo
     ) {
-        this.pythonClient = RestClient.builder().baseUrl(pythonUrl).build();
+        var httpClient = java.net.http.HttpClient.newBuilder()
+            .version(java.net.http.HttpClient.Version.HTTP_1_1)
+            .build();
+        this.pythonClient = RestClient.builder()
+            .baseUrl(pythonUrl)
+            .requestFactory(new org.springframework.http.client.JdkClientHttpRequestFactory(httpClient))
+            .build();
         this.userRepo = userRepo;
         this.connRepo = connRepo;
         this.msgRepo = msgRepo;
